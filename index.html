@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>경상도 억양 판독기 · 마이크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 동네 노래방 채점기처럼 시끌벅적하고 장난스럽게
+   IDEA: 노래방 음정 가이드 — 기준 곡선(흰 선) 위에 내 목소리 곡선(산호색)이 실시간으로 그려짐
+   PICTURE: 무대 한가운데 큰 억양 그래프와 동그란 녹음 버튼
+   COLOUR and TYPE: 바다 파랑 무대, 흰 기준선, 산호색 내 목소리, 노란 말풍선 · Black Han Sans + Gothic A1
+   LAYOUT: 한 컬럼. 제목/진행 → 무대(문장+그래프+녹음) → 채점 카드 → 결과 화면 */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3fb,#0b121e);--ink:light-dark(#0f1b2d,#e8eef8);--mut:light-dark(#566781,#9fb0c8);
+--card:light-dark(#ffffff,#142033);--line:light-dark(#d6e0ef,#24344d);
+--stage:light-dark(#ffffff,#161e2e);--coral:#ff8a70;--sun:#ffe58a;--deep:hsl(240 58% 50%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,14px) 48px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font:400 clamp(30px,6vw,46px)/1.05 "Black Han Sans",sans-serif;margin:0;text-wrap:balance}
+.prog{font-weight:800;color:var(--mut);white-space:nowrap}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:var(--coral);transition:width .4s}
+.stage{background:var(--stage);color:var(--ink);border:1px solid var(--line);border-radius:26px;padding:22px clamp(14px,3vw,28px) 18px;box-shadow:0 24px 48px -30px #3a4fa066}
+.tl{transform-box:fill-box;transform-origin:center}
+.pop{animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
+.hit{animation:hit .32s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.5)}}
+@keyframes hit{50%{transform:translateY(-8px) scale(1.14)}}
+.tag{display:inline-block;font-size:13px;font-weight:800;background:hsl(200 80% 90%);color:#22355c;border-radius:12px;padding:3px 10px;margin-bottom:8px}
+.phrase{font:400 clamp(28px,6.4vw,46px)/1.15 "Black Han Sans",sans-serif;margin:0;text-wrap:balance}
+.sub{margin:4px 0 0;font-size:15px;color:var(--mut)}
+.fig{position:relative;height:clamp(260px,46vw,360px);margin-top:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bub{position:absolute;transform:translate(-50%,-100%);background:var(--sun);color:#1b1300;font-weight:800;font-size:15px;padding:8px 14px;border-radius:16px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:var(--sun)}
+.bub.on{opacity:1}
+.legend{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:6px}
+.rec{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+.mic{width:72px;height:72px;border-radius:50%;border:4px solid var(--stage);background:var(--coral);cursor:pointer;display:grid;place-items:center;flex:none;box-shadow:0 10px 22px -10px #ff6a3d}
+.mic svg{width:30px;height:30px}
+.mic.on{animation:pulse 1s infinite}
+.mic.on svg{display:none}.mic.on::after{content:"";width:22px;height:22px;border-radius:5px;background:#fff}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #ff6a3d44}}
+.st{font-weight:600;flex:1 1 200px}
+.tb{min-height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px "Gothic A1",sans-serif;padding:0 18px;cursor:pointer}
+.tb:hover{border-color:var(--coral)}
+button:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.fb{display:none;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:18px 20px;margin-top:16px;gap:14px;align-items:center;flex-wrap:wrap}
+.fb.on{display:flex}
+.sc{font:400 52px/1 "Black Han Sans",sans-serif;color:var(--coral);white-space:nowrap}
+.fbt{flex:1 1 220px}.fbt b{display:block;font-size:17px}.fbt span{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pb{min-height:48px;border-radius:24px;border:0;background:var(--coral);color:#fff;font:800 16px "Gothic A1",sans-serif;padding:0 24px;cursor:pointer}
+.pb.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.pb:disabled{opacity:.45;cursor:default}
+.note{color:var(--mut);font-size:13px;margin-top:20px}
+#res{display:none}
+.big{background:linear-gradient(160deg,light-dark(hsl(235 80% 93%),#1c2440),light-dark(hsl(170 70% 90%),#16302f));color:var(--ink);border-radius:26px;padding:clamp(22px,4vw,38px);text-align:center}
+.big p{margin:0}
+.pct{font:400 clamp(72px,18vw,132px)/1 "Black Han Sans",sans-serif;color:var(--deep);margin:8px 0 4px!important}
+.tier{font:400 clamp(30px,6vw,44px)/1.1 "Black Han Sans",sans-serif;margin-top:10px!important}
+.desc{font-size:17px;max-width:34em;margin:10px auto 0!important}
+.meter{height:14px;border-radius:14px;background:light-dark(#ffffffaa,#ffffff22);margin:18px auto 0;max-width:460px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,hsl(174 68% 80%),hsl(240 58% 55%));border-radius:14px}
+.ends{display:flex;justify-content:space-between;max-width:460px;margin:6px auto 0;font-size:13px;opacity:.8}
+.list{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;gap:12px}
+.list span{color:var(--mut)}.list em{font-style:normal;font-weight:800;color:var(--coral);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.mic.on,.pop,.hit{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div id="quiz">
+  <header><h1>경상도 억양 판독기</h1><div class="prog" id="prog">1 / 8</div></header>
+  <div class="bar"><i id="barI"></i></div>
+  <section class="stage">
+   <span class="tag" id="tag"></span>
+   <p class="phrase" id="phrase"></p>
+   <p class="sub" id="sub"></p>
+   <div class="fig" id="fig"><svg id="svg" aria-label="억양 그래프"></svg><div class="bub" id="bub"></div></div>
+   <div class="legend"><span><i style="background:linear-gradient(90deg,hsl(240 58% 50%),hsl(174 68% 83%))"></i>진할수록 낮게 · 밝을수록 높게</span><span><i style="background:hsl(205 63% 68%)"></i>색칠 칸 = 내가 읽은 억양</span><span><i style="border:2px dashed hsl(200 60% 65%)"></i>점선 칸 = 기준 억양</span></div>
+   <div class="rec">
+    <button class="mic" id="mic" aria-label="녹음 시작/정지"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button>
+    <div class="st" id="st">버튼을 누르고 평소 말투로 읽어 보세요</div>
+    <button class="tb" id="hum">▶ 경상도 억양 들어 보기</button>
+   </div>
+  </section>
+  <div class="fb" id="fb"><div class="sc" id="sc">0</div><div class="fbt"><b id="fbT"></b><span id="fbS"></span></div></div>
+  <div class="row">
+   <button class="pb" id="next" disabled>다음 문장</button>
+   <button class="pb alt" id="pass">잘 모르겠어요 (패스)</button>
+  </div>
+  <p class="note">마이크 소리는 이 브라우저 안에서만 분석하고 어디에도 저장하거나 보내지 않아요. 조용한 곳에서 평소 목소리로 읽을수록 정확해요. 점선 기준 억양은 재미로 잡은 대략적인 높낮이예요.</p>
+ </div>
+ <div id="res">
+  <section class="big">
+   <p>당신은 경상도 사람이</p>
+   <p class="pct"><span id="num">0</span>%</p>
+   <p>입니다</p>
+   <div class="meter"><i id="mI"></i></div>
+   <div class="ends"><span>서울 토박이</span><span>빼박 경상도</span></div>
+   <p class="tier" id="tier"></p>
+   <p class="desc" id="desc"></p>
+  </section>
+  <ul class="list" id="list"></ul>
+  <div class="row"><button class="pb" id="again">다시 해보기</button><button class="pb alt" id="copy">결과 복사</button></div>
+ </div>
+</div>
+<script>
+{
+const Q=[
+ {s:"가가 가가가?",sub:"= 그 애가 가씨 집 애니?",p:[4,2,2,4,1.5],t:"g"},
+ {s:"밥 뭇나?",sub:"= 밥 먹었니?",p:[3,4.2,1.3],t:"g"},
+ {s:"어디까지 올라가는 거예요?",sub:"서울식으로 쓰인 문장 · 높이는 읽고 나면 공개!",p:[1,1.1,1.3,1.4,1.7,1.9,2.2,2.6,3.3,4.2,5],t:"s"},
+ {s:"니 어데 가노?",sub:"= 너 어디 가니?",p:[2.4,4.3,3,3,1.2],t:"g"},
+ {s:"진짜요? 완전 대박이에요~",sub:"서울식으로 쓰인 문장 · 높이는 읽고 나면 공개!",p:[2,2.2,4.2,2,2.1,2,2.1,2.5,3.5,4.8],t:"s"},
+ {s:"와 이라노 쫌",sub:"= 왜 이러니 좀",p:[4.5,3,2.4,1.3,3.6],t:"g"},
+ {s:"고마 됐다 마",sub:"= 그만 됐어",p:[4.3,2,3.4,1.4,4],t:"g"},
+ {s:"단디 해래이",sub:"= 단단히 해라",p:[4.4,2.2,3.2,3,1.4],t:"g"}
+];
+const TIERS=[
+ [90,"빼박 경상도 사람","고마 인정해라. 입 떼는 순간 고향 다 들킨다 아이가."],
+ [70,"찐 경상도 사람","서울말 쓴다 캐도 '거예요'에서 다 티 납니더."],
+ [50,"반반 경상도","억양 스위치가 있는 하이브리드형. 고향 친구 만나면 바로 돌아옵니더."],
+ [30,"경상도 유학생","드라마로 배운 사투리. 흉내는 되는데 성조는 아직 서울 쪽이에요."],
+ [10,"경상도 관광객","'가가 가가가?'가 아직 암호처럼 들리는 단계예요."],
+ [0,"서울 토박이","끝을 올려야 마음이 편한 사람. 경상도 억양은 거의 외국어 수준이에요."]
+];
+const $=id=>document.getElementById(id);
+const svg=$("svg"),fig=$("fig"),bub=$("bub");
+let qi=0,res=[],phase="idle",track=[],t0=0,raf=0,ac=null,nd=null,an=null,stream=null,buf=null,cur=null,sc0=null;
+
+/* ---------- 음높이 분석 ---------- */
+function yin(b,sr){
+ let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];if(Math.sqrt(rms/b.length)<.01)return -1;
+ const half=b.length>>1,minT=Math.floor(sr/500),maxT=Math.min(half-1,Math.floor(sr/70)),d=new Float32Array(maxT+1);
+ for(let t=1;t<=maxT;t++){let s=0;for(let i=0;i<half;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
+ let run=0;const c=new Float32Array(maxT+1);c[0]=1;
+ for(let t=1;t<=maxT;t++){run+=d[t];c[t]=run?d[t]*t/run:1}
+ let tau=-1;for(let t=minT;t<=maxT;t++){if(c[t]<.15){while(t+1<=maxT&&c[t+1]<c[t])t++;tau=t;break}}
+ if(tau<0)return -1;
+ const a=c[tau-1],m=c[tau],z=tau+1<=maxT?c[tau+1]:m,den=a-2*m+z,sh=den?(a-z)/(2*den):0;
+ return sr/(tau+sh);
+}
+const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[n>>1]:(s[n/2-1]+s[n/2])/2):0};
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function analyse(tr,n){
+ let v=tr.filter(f=>f.st!=null);if(v.length<8)return null;
+ v=v.map((f,i)=>({t:f.t,st:med(v.slice(Math.max(0,i-2),i+3).map(g=>g.st))}));
+ const m0=med(v.map(f=>f.st));v=v.filter(f=>Math.abs(f.st-m0)<12);if(v.length<8)return null;
+ const ta=v[0].t,tb=v[v.length-1].t,w=(tb-ta)/n||1e-3,out=[];
+ for(let k=0;k<n;k++){const s=v.filter(f=>f.t>=ta+k*w&&f.t<=ta+(k+1)*w).map(f=>f.st);out.push(s.length?med(s):null)}
+ for(let k=0;k<n;k++)if(out[k]==null){let a=k-1,b=k+1;while(a>=0&&out[a]==null)a--;while(b<n&&out[b]==null)b++;
+  out[k]=a>=0&&b<n?(out[a]+out[b])/2:a>=0?out[a]:out[b]}
+ const mu=mean(out);return{seg:out.map(x=>x-mu),v,ta,tb,mu};
+}
+function pearson(a,b){const ma=mean(a),mb=mean(b);let n=0,x=0,y=0;a.forEach((_,i)=>{n+=(a[i]-ma)*(b[i]-mb);x+=(a[i]-ma)**2;y+=(b[i]-mb)**2});return x&&y?n/Math.sqrt(x*y):0}
+const refSt=q=>{const m=mean(q.p);return q.p.map(p=>(p-m)*3)};
+function score(q,an){
+ const r=refSt(q),s=an.seg,rng=a=>Math.max(...a)-Math.min(...a);
+ if(q.t==="g"){const c=pearson(s,r),rf=Math.min(1,rng(s)/(rng(r)*.4));
+  return{v:Math.round(Math.max(0,Math.min(1,(c+.1)/1))*100*(.25+.75*rf)),c}}
+ const head=med(s.slice(0,Math.ceil(s.length*.6))),rise=s[s.length-1]-head;
+ return{v:Math.max(5,Math.min(95,Math.round(85-rise*15))),rise};
+}
+
+/* ---------- 계단 칸 그래프 ---------- */
+function syl(s){const o=[];let g=0;for(const ch of s){if(/[가-힣]/.test(ch)){o.push({c:ch,g});g=0}else if(ch===" ")g=1;else if(o.length)o[o.length-1].c+=ch}return o}
+/* 낮은 음 = 진한 라벤더, 높은 음 = 밝은 민트 */
+function col(st){const t=Math.max(0,Math.min(1,(st+7)/14)),h=240-66*t,sa=58+10*t,l=50+33*t;return{f:`hsl(${h} ${sa}% ${l}%)`,e:`hsl(${h} ${sa}% ${Math.min(94,l+10)}%)`,tx:l<69?"#ffffff":"#22355c"}}
+function tile(x,y,z,st,label,i,cls){const c=col(st),r=z*.22,X=x-z/2,Y=y-z/2;
+ return `<g class="tl ${cls}" data-i="${i}" style="animation-delay:${i*70}ms"><rect x="${X}" y="${Y+5}" width="${z}" height="${z}" rx="${r}" fill="#2a3a78" opacity=".14"/>`+
+ `<rect x="${X}" y="${Y}" width="${z}" height="${z}" rx="${r}" fill="${c.f}"/><rect x="${X+3}" y="${Y+2}" width="${z-6}" height="${z*.42}" rx="${r*.8}" fill="${c.e}" opacity=".55"/>`+
+ `<text x="${x}" y="${y+z*.2}" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="${z*.58}" fill="${c.tx}">${label}</text></g>`}
+function ghost(x,y,z,st,label){const c=col(st),r=z*.22;
+ return `<g><rect x="${x-z/2}" y="${y-z/2}" width="${z}" height="${z}" rx="${r}" fill="${c.f}" fill-opacity=".14" stroke="${c.f}" stroke-width="2.5" stroke-dasharray="6 5"/>`+
+ `<text x="${x}" y="${y+z*.2}" text-anchor="middle" font-family="Black Han Sans,sans-serif" font-size="${z*.55}" fill="${c.f}" fill-opacity=".55">${label}</text></g>`}
+let G={},pop=false;
+function draw(){
+ const q=Q[qi],W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const sy=syl(q.s),n=sy.length,gaps=sy.reduce((a,s)=>a+s.g*.3,0);
+ const z=Math.max(26,Math.min(84,(W-28)/(n+gaps)*.94)),L=16+z/2,R=8+z/2,T=z/2+12,B=z/2+12;
+ const units=(n-1)+gaps,step=units?(W-L-R)/units:0;
+ let x=L;const xs=sy.map((s,i)=>{if(i)x+=step*(1+s.g*.3);return x});
+ const sc=(W-L-R)/((xs[n-1]-xs[0])||1);xs.forEach((v,i)=>xs[i]=L+(v-L)*sc);
+ const mid=T+(H-T-B)/2,k=(H-T-B)/2/6.5,y=st=>Math.max(T,Math.min(H-B,mid-st*k));
+ G={xs,y,L,R,W,H,z};
+ const rs=refSt(q),cls=pop?"pop":"";let g="";
+ g+=`<defs><linearGradient id="ramp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${col(-7).f}"/><stop offset="1" stop-color="${col(7).f}"/></linearGradient></defs>`;
+ g+=`<rect x="0" y="${T-z/2}" width="6" height="${H-T-B+z}" rx="3" fill="url(#ramp)"/>`;
+ if(phase==="done"&&an){
+  sy.forEach((s,i)=>g+=ghost(xs[i],y(rs[i]),z,rs[i],s.c));
+  sy.forEach((s,i)=>g+=tile(xs[i],y(an.seg[i]),z*.9,an.seg[i],s.c,i,cls));
+ }else{
+  sy.forEach((s,i)=>g+=tile(xs[i],y(0),z,0,s.c,i,cls));
+ }
+ g+=voice();svg.innerHTML=g;pop=false;
+}
+function voice(){
+ const {xs,y,L,R,W}=G;if(!xs||phase!=="rec")return"";
+ const v=track.filter(f=>f.st!=null);if(!v.length)return"";
+ const c=med(v.map(f=>f.st)),dur=Math.max(Q[qi].p.length*.3+.8,track[track.length-1].t+.4);
+ let g="";const step=Math.max(1,Math.floor(v.length/90));
+ for(let i=0;i<v.length;i+=step){const f=v[i],st=f.st-c;g+=`<circle cx="${L+f.t/dur*(W-L-R)}" cy="${y(st)}" r="6" fill="${col(st).f}" stroke="#fff" stroke-width="1.5"/>`}
+ const e=v[v.length-1],st=e.st-c,p=[L+e.t/dur*(W-L-R),y(st)];cur=p;
+ return g+`<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="${col(st).f}" stroke="#fff" stroke-width="4"/>`;
+}
+new ResizeObserver(draw).observe(fig);
+function showBub(txt,p){if(!txt){bub.classList.remove("on");return}bub.textContent=txt;const half=Math.min(bub.offsetWidth/2+6,G.W/2);
+ bub.style.left=Math.max(half,Math.min(G.W-half,p[0]))+"px";bub.style.top=(p[1]-16)+"px";bub.classList.add("on")}
+
+/* ---------- 녹음 ---------- */
+async function start(){
+ try{
+  if(!stream){if(!navigator.mediaDevices?.getUserMedia)throw new Error("nomic");
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+   ac=new (window.AudioContext||window.webkitAudioContext)();nd=ac.createAnalyser();nd.fftSize=2048;
+   ac.createMediaStreamSource(stream).connect(nd);buf=new Float32Array(nd.fftSize)}
+  await ac.resume();
+ }catch(e){$("st").textContent=e.message==="nomic"?"이 화면에서는 마이크를 쓸 수 없어요. 크롬·사파리에서 파일이나 https 주소로 직접 열어 주세요.":"마이크 권한이 필요해요. 주소창의 마이크 권한을 허용해 주세요.";return}
+ phase="rec";track=[];an=null;showBub("");$("fb").classList.remove("on");$("next").disabled=true;
+ $("mic").classList.add("on");$("st").textContent="듣는 중… 평소처럼 읽고 잠깐 쉬면 자동으로 멈춰요";
+ t0=performance.now();let last=0,voiced=0,rose=false;
+ const tick=()=>{const t=(performance.now()-t0)/1000;nd.getFloatTimeDomainData(buf);const f=yin(buf,ac.sampleRate);
+  const st=f>0?12*Math.log2(f/55):null;track.push({t,st});if(st!=null){last=t;voiced++}
+  draw();
+  if(Q[qi].t==="s"&&!rose&&voiced>10){const v=track.filter(x=>x.st!=null),h=med(v.slice(0,8).map(x=>x.st));
+   if(med(v.slice(-4).map(x=>x.st))-h>5){rose=true}}
+  if(rose&&cur)showBub("어디까지 올라가는 거예요?!",cur);
+  if((voiced>8&&t-last>.9)||t>8||(voiced<3&&t>5))return stop();
+  raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick);
+}
+function stop(){
+ cancelAnimationFrame(raf);$("mic").classList.remove("on");const q=Q[qi];
+ an=analyse(track,q.p.length);
+ if(!an){phase="idle";draw();showBub("");$("st").textContent="목소리가 잘 안 들렸어요. 마이크에 조금 더 가까이 대고 다시 읽어 보이소.";return}
+ phase="done";pop=true;draw();const s=score(q,an);sc0=s;
+ let t,sub;
+ if(q.t==="g"){t=s.v>=80?"평소 말투가 완전 경상도! 고향이 어디라예?":s.v>=60?"말투에 경상도 억양이 꽤 묻어 있네예.":s.v>=40?"경상도 억양이 살짝 비쳐요.":"평소 말투는 경상도랑 거리가 멀어요.";
+  sub=`점선(경상도 기준)과 높낮이 모양 일치도 ${Math.round(Math.max(0,s.c)*100)}%`;$("hum").style.display=""}
+ else{t=s.rise>=4?"끝을 쭉 올렸네요. 어디까지 올라가는 거예요?!":s.rise>=2?"살짝 올라갔어요. 서울물 좀 먹었네예.":"끝이 안 올라가네예. 서울말도 경상도식으로 읽는 사람!";
+  sub=`끝부분이 ${s.rise>=0?"+":""}${s.rise.toFixed(1)}반음 ${s.rise>=0?"올라갔어요":"내려갔어요"} · 점선은 전형적인 서울식 억양`}
+ $("sc").textContent=s.v;$("fbT").textContent=t;$("fbS").textContent=sub;$("fb").classList.add("on");
+ $("next").disabled=false;$("st").textContent="다시 읽으려면 녹음 버튼을 한 번 더 눌러요";
+}
+
+/* ---------- 흐름 ---------- */
+function load(){
+ const q=Q[qi];phase="idle";track=[];an=null;showBub("");$("fb").classList.remove("on");$("next").disabled=true;
+ $("tag").textContent=q.t==="g"?"경상도 문장 · 평소 말투로 읽기":"서울말 문장 · 평소 말투로 읽기";
+ $("phrase").textContent=q.s;$("sub").textContent=q.sub+(q.t==="g"?" · 높이는 읽고 나면 공개!":"");$("prog").textContent=`${qi+1} / ${Q.length}`;
+ $("barI").style.width=(qi/Q.length*100)+"%";$("hum").style.display="none";
+ $("st").textContent="버튼을 누르고 평소 말투로 읽어 보세요";$("next").textContent=qi===Q.length-1?"결과 보기":"다음 문장";pop=true;draw();
+}
+function advance(v,d){res.push({q:Q[qi].s,v,d});qi++;qi<Q.length?load():result()}
+function hum(){try{const c=ac||new (window.AudioContext||window.webkitAudioContext)();ac=ac||c;c.resume();
+ const q=Q[qi],o=c.createOscillator(),g=c.createGain(),now=c.currentTime+.03,f=p=>170*Math.pow(2,(p-1)*3/12);
+ o.type="triangle";o.frequency.setValueAtTime(f(q.p[0]),now);q.p.forEach((p,i)=>o.frequency.linearRampToValueAtTime(f(p),now+i*.3));
+ const end=now+(q.p.length-1)*.3+.25;g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.16,now+.05);g.gain.setValueAtTime(.16,end-.12);g.gain.linearRampToValueAtTime(0,end);
+ o.connect(g).connect(c.destination);o.start(now);o.stop(end+.05)}catch(e){}
+ const q=Q[qi];q.p.forEach((_,i)=>setTimeout(()=>{const t=svg.querySelector(`.tl[data-i="${i}"]`);if(t){t.classList.remove("pop","hit");void t.getBoundingClientRect();t.classList.add("hit")}},30+i*300))}
+function result(){
+ $("quiz").style.display="none";$("res").style.display="block";scrollTo(0,0);
+ const pct=Math.round(mean(res.map(r=>r.v))),dn=res.filter(r=>r.d).length;
+ let [,tier,desc]=TIERS.find(t=>pct>=t[0]);
+ if(dn>=5){tier="잘 모르겠어요 형 인간";desc="본인도 본인이 어디 사람인지 모르는 상태. 한 번만 더 크게 소리 내서 읽어 보이소."}
+ $("tier").textContent=tier;$("desc").textContent=desc;
+ $("list").innerHTML=res.map(r=>`<li><span>${r.q}</span><em>${r.d?"패스":r.v+"점"}</em></li>`).join("");
+ const num=$("num"),m=$("mI"),t0=performance.now(),rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const tk=now=>{const f=rm?1:Math.min((now-t0)/1200,1),e=1-Math.pow(1-f,3);num.textContent=Math.round(pct*e);m.style.width=pct*e+"%";if(f<1)requestAnimationFrame(tk)};requestAnimationFrame(tk);
+ $("copy").dataset.t=`[경상도 억양 판독기] 내 목소리 분석 결과 경상도 사람 ${pct}% — "${tier}"`;
+}
+$("mic").addEventListener("click",()=>phase==="rec"?stop():start());
+$("hum").addEventListener("click",hum);
+$("next").addEventListener("click",()=>advance(sc0.v,false));
+$("pass").addEventListener("click",()=>{if(phase==="rec"){cancelAnimationFrame(raf);$("mic").classList.remove("on")}advance(40,true)});
+$("again").addEventListener("click",()=>{qi=0;res=[];$("res").style.display="none";$("quiz").style.display="block";load()});
+$("copy").addEventListener("click",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(b.dataset.t);b.textContent="복사됐어요"}catch(err){b.textContent=b.dataset.t}});
+load();
+}
+</script>
+</body>
+</html>
